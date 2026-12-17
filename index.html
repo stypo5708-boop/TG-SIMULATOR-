@@ -1,1 +1,401 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TG Gift Upgrader</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #111215;
+      --card: #1a1c20;
+      --card-border: #2a2d34;
+      --gold: #f5c518;
+      --text: #ffffff;
+      --muted: #8a8f98;
+      --green: #2ecc71;
+      --red: #e74c3c;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
+    body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 75px; }
+
+    /* Авторизация */
+    .auth-screen { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: 24px; gap: 14px; }
+    .auth-screen h1 { text-align: center; color: var(--gold); margin-bottom: 10px; }
+    input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card); color: #fff; font-size: 16px; outline: none; }
+    input:focus { border-color: var(--gold); }
+
+    /* Шапка */
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #16181c; border-bottom: 1px solid var(--card-border); position: sticky; top: 0; z-index: 10; }
+    .balance-box { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--card-border); font-weight: 700; }
+    .avatar-mini { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--gold); cursor: pointer; }
+
+    /* Кнопки */
+    .btn-gold { width: 100%; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(180deg, #ffda44 0%, #f5b800 100%); color: #111; font-weight: 800; font-size: 16px; cursor: pointer; transition: 0.15s; }
+    .btn-gold:active { transform: scale(0.98); }
+    .btn-gold:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-dark { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card); color: #fff; font-weight: 600; cursor: pointer; }
+    .btn-dark.active { border-color: var(--gold); color: var(--gold); }
+
+    /* Вкладки */
+    .tab-content { display: none; padding: 16px; animation: fadeIn 0.2s; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    /* Колесо апгрейда */
+    .wheel-wrap { position: relative; width: 240px; height: 240px; margin: 10px auto 20px; display: flex; align-items: center; justify-content: center; }
+    .wheel-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .wheel-bg { fill: none; stroke: #23262d; stroke-width: 16; }
+    .wheel-fill { fill: none; stroke: var(--gold); stroke-width: 16; stroke-linecap: round; transition: stroke-dasharray 0.3s; }
+    .wheel-pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 16px solid #fff; z-index: 5; transition: transform 2.5s cubic-bezier(0.15, 0.85, 0.25, 1); transform-origin: 50% 126px; }
+    .wheel-center { position: absolute; text-align: center; }
+    .wheel-percent { font-size: 30px; font-weight: 800; }
+    .wheel-label { font-size: 12px; color: var(--gold); margin-top: 2px; }
+
+    /* Слоты */
+    .upgrade-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .slot-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px; text-align: center; min-height: 145px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; cursor: pointer; }
+    .slot-card img { width: 64px; height: 64px; object-fit: contain; }
+    .mult-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+
+    /* Ракета */
+    .rocket-box { background: radial-gradient(circle at bottom, #262112 0%, var(--card) 75%); border: 1px solid var(--card-border); border-radius: 16px; height: 220px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; }
+    .rocket-icon { font-size: 48px; transition: transform 0.1s; }
+    .rocket-meters { font-size: 28px; font-weight: 800; color: var(--gold); margin-top: 8px; }
+    .dist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+
+    /* Сетка карточек */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .item-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+    .item-card img { width: 68px; height: 68px; object-fit: contain; }
+    .price-tag { color: var(--gold); font-weight: 700; font-size: 14px; }
+
+    /* Топ и профиль */
+    .lb-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--card-border); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .stat-box { background: var(--card); border: 1px solid var(--card-border); padding: 12px; border-radius: 12px; }
+    .stat-title { font-size: 12px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+    /* Навигация */
+    .navbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #16181c; border-top: 1px solid var(--card-border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0; z-index: 20; }
+    .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+    .nav-btn.active { color: var(--gold); }
+    .nav-btn span { font-size: 20px; }
+
+    /* Модалка */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; padding: 20px; overflow-y: auto; }
+    .modal-box { background: var(--bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; max-width: 440px; margin: 40px auto; }
+  </style>
+</head>
+<body>
+
+  <!-- Экран входа -->
+  <div id="authScreen" class="auth-screen">
+    <h1>⭐ TG UPGRADER</h1>
+    <input type="text" id="authUser" placeholder="Юзернейм (уникальный, напр. alex77)">
+    <input type="password" id="authPass" placeholder="Пароль">
+    <button class="btn-gold" onclick="handleAuth()">Войти / Создать аккаунт</button>
+    <p id="authErr" style="color:var(--red); text-align:center; font-size:14px;"></p>
+  </div>
+
+  <!-- Основной интерфейс -->
+  <div id="appScreen" style="display:none;">
+    <div class="topbar">
+      <div style="font-weight:800; color:var(--gold);">UPGRADER</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="balance-box">⭐ <span id="topStars">0</span></div>
+        <img id="topAvatar" class="avatar-mini" onclick="switchTab('profile')" src="">
+      </div>
+    </div>
+
+    <!-- 1. АПГРЕЙДЕР -->
+    <div id="tab-upgrade" class="tab-content active">
+      <div class="wheel-wrap">
+        <div id="wheelPointer" class="wheel-pointer"></div>
+        <svg class="wheel-svg" viewBox="0 0 100 100">
+          <circle class="wheel-bg" cx="50" cy="50" r="40"></circle>
+          <circle id="wheelFill" class="wheel-fill" cx="50" cy="50" r="40" stroke-dasharray="0 251"></circle>
+        </svg>
+        <div class="wheel-center">
+          <div id="upgPercent" class="wheel-percent">0%</div>
+          <div id="upgStatus" class="wheel-label">выберите ставку</div>
+        </div>
+      </div>
+
+      <div class="upgrade-slots">
+        <div class="slot-card" onclick="openPicker('source')">
+          <div style="font-size:12px; color:var(--muted);">Ваша ставка</div>
+          <div id="sourceSlot">Нажмите, чтобы выбрать подарок или ⭐</div>
+          <div id="sourcePrice" class="price-tag">0 ⭐</div>
+        </div>
+        <div class="slot-card" onclick="openPicker('target')">
+          <div style="font-size:12px; color:var(--muted);">Желаемая награда</div>
+          <div id="targetSlot">Нажмите, чтобы выбрать подарок или ⭐</div>
+          <div id="targetPrice" class="price-tag">0 ⭐</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="number" id="betStarsInput" placeholder="Или введите ставку в ⭐" oninput="setStarBet(this.value)">
+      </div>
+
+      <div class="mult-row">
+        <button class="btn-dark" onclick="setTargetMult(1.5)">x1.5 ⭐</button>
+        <button class="btn-dark" onclick="setTargetMult(2)">x2 ⭐</button>
+        <button class="btn-dark" onclick="setTargetMult(4)">x4 ⭐</button>
+        <button class="btn-dark" onclick="setTargetMult(8)">x8 ⭐</button>
+      </div>
+
+      <button id="btnUpgrade" class="btn-gold" onclick="runUpgrade()">Прокачать</button>
+    </div>
+
+    <!-- 2. РАКЕТА -->
+    <div id="tab-rocket" class="tab-content">
+      <div class="rocket-box">
+        <div id="rocketEmoji" class="rocket-icon">🚀</div>
+        <div id="rocketMeters" class="rocket-meters">0 м</div>
+        <div id="rocketInfo" style="font-size:13px; color:var(--muted);">Выберите высоту и ставку</div>
+      </div>
+
+      <div class="dist-grid" id="distButtons">
+        <button class="btn-dark active" onclick="selectDist(200, 1.3, this)">200м (x1.3)</button>
+        <button class="btn-dark" onclick="selectDist(300, 1.6, this)">300м (x1.6)</button>
+        <button class="btn-dark" onclick="selectDist(400, 2.0, this)">400м (x2.0)</button>
+        <button class="btn-dark" onclick="selectDist(500, 2.5, this)">500м (x2.5)</button>
+        <button class="btn-dark" onclick="selectDist(750, 3.2, this)">750м (x3.2)</button>
+        <button class="btn-dark" onclick="selectDist(1000, 4.0, this)">1000м (x4.0)</button>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="number" id="rocketStarBet" placeholder="Ставка в ⭐">
+        <button class="btn-dark" style="white-space:nowrap;" onclick="openPicker('rocket')">+ Подарок</button>
+      </div>
+      <div id="rocketSelectedGift" style="margin-bottom:10px; font-size:14px; color:var(--gold);"></div>
+
+      <button id="btnRocket" class="btn-gold" onclick="launchRocket()">Запуск ракеты</button>
+    </div>
+
+    <!-- 3. ИНВЕНТАРЬ -->
+    <div id="tab-inv" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>Мои подарки</h3>
+        <button class="btn-dark" onclick="openShopModal()">+ Купить базовые</button>
+      </div>
+      <div id="invGrid" class="grid-2"></div>
+    </div>
+
+    <!-- 4. РЫНОК -->
+    <div id="tab-market" class="tab-content">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3>Рынок игроков</h3>
+        <span style="font-size:12px; color:var(--muted);">Комиссия 20%</span>
+      </div>
+      <div id="marketGrid" class="grid-2"></div>
+    </div>
+
+    <!-- 5. ЛИДЕРБОРД -->
+    <div id="tab-lb" class="tab-content">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+        <button id="lbTabStars" class="btn-dark active" onclick="loadLeaderboard('stars')">По звёздам ⭐</button>
+        <button id="lbTabInv" class="btn-dark" onclick="loadLeaderboard('inv')">По инвентарю 🎁</button>
+      </div>
+      <div id="lbList"></div>
+      <div id="myLbRank" style="margin-top:12px; padding:12px; background:#23262d; border-radius:12px; text-align:center; font-weight:700;"></div>
+    </div>
+
+    <!-- 6. ПРОФИЛЬ -->
+    <div id="tab-profile" class="tab-content">
+      <div style="display:flex; align-items:center; gap:14px; background:var(--card); padding:16px; border-radius:16px;">
+        <img id="profAvatar" style="width:68px; height:68px; border-radius:50%; object-fit:cover; background:var(--gold);">
+        <div style="flex:1;">
+          <div id="profNick" style="font-size:18px; font-weight:800;">Ник</div>
+          <div id="profUser" style="font-size:13px; color:var(--muted);">@username</div>
+          <label class="btn-dark" style="display:inline-block; margin-top:8px; font-size:12px;">
+            Сменить фото <input type="file" accept="image/*" hidden onchange="uploadAvatar(event)">
+          </label>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <input type="text" id="newNickInput" placeholder="Новый ник (бесплатно)">
+        <button class="btn-dark" onclick="changeNickname()">OK</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input type="text" id="newUserInput" placeholder="Новый @username (1500 ⭐)">
+        <button class="btn-dark" onclick="changeUsername()">1500 ⭐</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-title">Макс. звёзд было</div>
+          <div id="stMaxStars" class="stat-val">0 ⭐</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Самый дорогой подарок</div>
+          <div id="stBestGift" class="stat-val">Нет</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Апгрейды (Всего: <span id="stUpgTotal">0</span>)</div>
+          <div class="stat-val">
+            <span id="stUpgWin" style="color:var(--green);">0</span> / 
+            <span id="stUpgLose" style="color:var(--red);">0</span>
+          </div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Ракеты (Запусков: <span id="stRockTotal">0</span>)</div>
+          <div id="stRockBest" class="stat-val">Рекорд: 0 м</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Время в игре</div>
+          <div id="stTime" class="stat-val">0 мин</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-title">Место в топе</div>
+          <div id="stRanks" class="stat-val">⭐ #— | 🎁 #—</div>
+        </div>
+      </div>
+      <button class="btn-dark" style="width:100%; margin-top:16px; color:var(--red);" onclick="logout()">Выйти из аккаунта</button>
+    </div>
+
+    <!-- Навигация -->
+    <div class="navbar">
+      <button class="nav-btn active" onclick="switchTab('upgrade', this)"><span>⚡</span>Апгрейд</button>
+      <button class="nav-btn" onclick="switchTab('rocket', this)"><span>🚀</span>Ракета</button>
+      <button class="nav-btn" onclick="switchTab('inv', this)"><span>🎒</span>Инвентарь</button>
+      <button class="nav-btn" onclick="switchTab('market', this)"><span>🛒</span>Рынок</button>
+      <button class="nav-btn" onclick="switchTab('lb', this)"><span>🏆</span>Топ</button>
+    </div>
+  </div>
+
+  <!-- Модалка выбора -->
+  <div id="pickerModal" class="modal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-box">
+      <h3 id="pickerTitle" style="margin-bottom:12px;">Выберите предмет</h3>
+      <div id="pickerList" class="grid-2"></div>
+    </div>
+  </div>
+
+  <script>
+    // ================= НАСТРОЙКИ БАЗЫ ДАННЫХ =================
+    const SUPABASE_URL = 'ВСТАВЬ_СЮДА_PROJECT_URL';
+    const SUPABASE_KEY = 'ВСТАВЬ_СЮДА_ANON_PUBLIC_KEY';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ================= КАТАЛОГ ПОДАРКОВ (ДОБАВЛЯЙ СВОИ СЮДА) =================
+    const GIFTS_CATALOG = [
+      { id: 'bear', name: 'Плюшевый мишка', price: 15, img: './assets/bear.png' },
+      { id: 'heart', name: 'Сердце', price: 15, img: './assets/heart.png' },
+      { id: 'rose', name: 'Роза', price: 25, img: './assets/rose.png' },
+      { id: 'cake', name: 'Тортик', price: 50, img: './assets/cake.png' },
+      { id: 'ring', name: 'Кольцо', price: 100, img: './assets/ring.png' },
+      { id: 'pepe', name: 'Plush Pepe', price: 500, img: './assets/pepe.png' }
+    ];
+
+    const FALLBACK_IMG = 'https://flaticon.com';
+
+    let currentUser = null;
+    let upgSource = null;
+    let upgTarget = null;
+    let rocketDist = 200;
+    let rocketMult = 1.3;
+    let rocketGiftIdx = null;
+    let isBusy = false;
+
+    function getGift(id) {
+      return GIFTS_CATALOG.find(g => g.id === id) || { id, name: id, price: 15, img: FALLBACK_IMG };
+    }
+
+    // ================= АВТОРИЗАЦИЯ =================
+    async function handleAuth() {
+      const username = document.getElementById('authUser').value.trim().toLowerCase();
+      const password = document.getElementById('authPass').value.trim();
+      const errEl = document.getElementById('authErr');
+      errEl.textContent = '';
+
+      if (username.length < 3 || password.length < 3) {
+        errEl.textContent = 'Минимум 3 символа для юзернейма и пароля';
+        return;
+      }
+
+      const { data: existing, error: fetchErr } = await db.from('users').select('*').eq('username', username).maybeSingle();
+      if (fetchErr) {
+        errEl.textContent = 'Ошибка подключения к базе. Проверь ключи SUPABASE!';
+        return;
+      }
+
+      if (existing) {
+        if (existing.password !== password) {
+          errEl.textContent = 'Этот юзернейм уже занят или пароль неверный!';
+          return;
+        }
+        currentUser = existing;
+      } else {
+        const newUser = {
+          username,
+          nickname: username,
+          password,
+          stars: 100,
+          max_stars: 100,
+          inventory: ['bear']
+        };
+        const { data, error } = await db.from('users').insert(newUser).select().single();
+        if (error) { errEl.textContent = 'Ошибка создания: ' + error.message; return; }
+        currentUser = data;
+      }
+
+      localStorage.setItem('tg_upg_user', currentUser.username);
+      startApp();
+    }
+
+    async function autoLogin() {
+      const saved = localStorage.getItem('tg_upg_user');
+      if (!saved) return;
+      const { data } = await db.from('users').select('*').eq('username', saved).maybeSingle();
+      if (data) { currentUser = data; startApp(); }
+    }
+
+    function logout() {
+      localStorage.removeItem('tg_upg_user');
+      location.reload();
+    }
+
+    function startApp() {
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      syncUI();
+      setInterval(async () => {
+        if (!document.hidden && currentUser) {
+          currentUser.play_time = (currentUser.play_time || 0) + 1;
+          await saveUser();
+        }
+      }, 60000);
+    }
+
+    async function saveUser() {
+      if (currentUser.stars > currentUser.max_stars) currentUser.max_stars = currentUser.stars;
+      await db.from('users').update({
+        nickname: currentUser.nickname,
+        username: currentUser.username,
+        avatar: currentUser.avatar,
+        stars: currentUser.stars,
+        max_stars: currentUser.max_stars,
+        inventory: currentUser.inventory,
+        upgrades_total: currentUser.upgrades_total,
+        upgrades_win: currentUser.upgrades_win,
+        upgrades_lose: currentUser.upgrades_lose,
+        rockets_total: currentUser.rockets_total,
+        rocket_best: currentUser.rocket_best,
+        play_time: currentUser.play_time
+      }).eq('id', currentUser.id);
+      syncUI();
+    }
+
+    function syncUI() {
+      document.getElementById('topStars').textContent = Math.floor(currentUser.stars);
+      const av = currentUser.avatar || FALLBACK_IMG;
+      document.getElementById('topAvatar').src = av;
+      document.getElementById('profAvatar').src
