@@ -6,7 +6,7 @@
   <title>TG Gift Upgrader</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="./assets/icon.png">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #111215;
@@ -18,34 +18,22 @@
       --green: #2ecc71;
       --red: #e74c3c;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; user-select: none; }
     body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 75px; }
-
-    /* Авторизация */
     .auth-screen { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: 24px; gap: 14px; }
     .auth-screen h1 { text-align: center; color: var(--gold); margin-bottom: 10px; }
     input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card); color: #fff; font-size: 16px; outline: none; }
     input:focus { border-color: var(--gold); }
-
-    /* Шапка */
     .topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #16181c; border-bottom: 1px solid var(--card-border); position: sticky; top: 0; z-index: 10; }
     .balance-box { display: flex; align-items: center; gap: 8px; background: var(--card); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--card-border); font-weight: 700; }
     .avatar-mini { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--gold); cursor: pointer; }
-
-    /* Кнопки */
     .btn-gold { width: 100%; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(180deg, #ffda44 0%, #f5b800 100%); color: #111; font-weight: 800; font-size: 16px; cursor: pointer; transition: 0.15s; }
     .btn-gold:active { transform: scale(0.98); }
     .btn-gold:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-dark { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card); color: #fff; font-weight: 600; cursor: pointer; }
     .btn-dark.active { border-color: var(--gold); color: var(--gold); }
-
-    /* Вкладки */
-    .tab-content { display: none; padding: 16px; animation: fadeIn 0.2s; }
+    .tab-content { display: none; padding: 16px; }
     .tab-content.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-    /* Колесо апгрейда */
     .wheel-wrap { position: relative; width: 240px; height: 240px; margin: 10px auto 20px; display: flex; align-items: center; justify-content: center; }
     .wheel-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .wheel-bg { fill: none; stroke: #23262d; stroke-width: 16; }
@@ -54,55 +42,41 @@
     .wheel-center { position: absolute; text-align: center; }
     .wheel-percent { font-size: 30px; font-weight: 800; }
     .wheel-label { font-size: 12px; color: var(--gold); margin-top: 2px; }
-
-    /* Слоты */
     .upgrade-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
     .slot-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px; text-align: center; min-height: 145px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; cursor: pointer; }
     .slot-card img { width: 64px; height: 64px; object-fit: contain; }
     .mult-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
-
-    /* Ракета */
     .rocket-box { background: radial-gradient(circle at bottom, #262112 0%, var(--card) 75%); border: 1px solid var(--card-border); border-radius: 16px; height: 220px; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 14px; }
     .rocket-icon { font-size: 48px; transition: transform 0.1s; }
     .rocket-meters { font-size: 28px; font-weight: 800; color: var(--gold); margin-top: 8px; }
     .dist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-
-    /* Сетка карточек */
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .item-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
     .item-card img { width: 68px; height: 68px; object-fit: contain; }
     .price-tag { color: var(--gold); font-weight: 700; font-size: 14px; }
-
-    /* Топ и профиль */
     .lb-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; border: 1px solid var(--card-border); }
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .stat-box { background: var(--card); border: 1px solid var(--card-border); padding: 12px; border-radius: 12px; }
     .stat-title { font-size: 12px; color: var(--muted); }
     .stat-val { font-size: 16px; font-weight: 700; margin-top: 4px; }
-
-    /* Навигация */
     .navbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #16181c; border-top: 1px solid var(--card-border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 0; z-index: 20; }
     .nav-btn { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
     .nav-btn.active { color: var(--gold); }
     .nav-btn span { font-size: 20px; }
-
-    /* Модалка */
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 50; padding: 20px; overflow-y: auto; }
     .modal-box { background: var(--bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; max-width: 440px; margin: 40px auto; }
   </style>
 </head>
 <body>
 
-  <!-- Экран входа -->
   <div id="authScreen" class="auth-screen">
     <h1>⭐ TG UPGRADER</h1>
-    <input type="text" id="authUser" placeholder="Юзернейм (уникальный, напр. alex77)">
-    <input type="password" id="authPass" placeholder="Пароль">
-    <button class="btn-gold" onclick="handleAuth()">Войти / Создать аккаунт</button>
+    <input type="text" id="authUser" placeholder="Юзернейм (от 3 букв)">
+    <input type="password" id="authPass" placeholder="Пароль (от 3 символов)">
+    <button class="btn-gold" id="loginBtn">Войти / Создать аккаунт</button>
     <p id="authErr" style="color:var(--red); text-align:center; font-size:14px;"></p>
   </div>
 
-  <!-- Основной интерфейс -->
   <div id="appScreen" style="display:none;">
     <div class="topbar">
       <div style="font-weight:800; color:var(--gold);">UPGRADER</div>
@@ -112,7 +86,6 @@
       </div>
     </div>
 
-    <!-- 1. АПГРЕЙДЕР -->
     <div id="tab-upgrade" class="tab-content active">
       <div class="wheel-wrap">
         <div id="wheelPointer" class="wheel-pointer"></div>
@@ -153,7 +126,6 @@
       <button id="btnUpgrade" class="btn-gold" onclick="runUpgrade()">Прокачать</button>
     </div>
 
-    <!-- 2. РАКЕТА -->
     <div id="tab-rocket" class="tab-content">
       <div class="rocket-box">
         <div id="rocketEmoji" class="rocket-icon">🚀</div>
@@ -179,7 +151,6 @@
       <button id="btnRocket" class="btn-gold" onclick="launchRocket()">Запуск ракеты</button>
     </div>
 
-    <!-- 3. ИНВЕНТАРЬ -->
     <div id="tab-inv" class="tab-content">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3>Мои подарки</h3>
@@ -188,7 +159,6 @@
       <div id="invGrid" class="grid-2"></div>
     </div>
 
-    <!-- 4. РЫНОК -->
     <div id="tab-market" class="tab-content">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3>Рынок игроков</h3>
@@ -197,7 +167,6 @@
       <div id="marketGrid" class="grid-2"></div>
     </div>
 
-    <!-- 5. ЛИДЕРБОРД -->
     <div id="tab-lb" class="tab-content">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
         <button id="lbTabStars" class="btn-dark active" onclick="loadLeaderboard('stars')">По звёздам ⭐</button>
@@ -207,7 +176,6 @@
       <div id="myLbRank" style="margin-top:12px; padding:12px; background:#23262d; border-radius:12px; text-align:center; font-weight:700;"></div>
     </div>
 
-    <!-- 6. ПРОФИЛЬ -->
     <div id="tab-profile" class="tab-content">
       <div style="display:flex; align-items:center; gap:14px; background:var(--card); padding:16px; border-radius:16px;">
         <img id="profAvatar" style="width:68px; height:68px; border-radius:50%; object-fit:cover; background:var(--gold);">
@@ -261,7 +229,6 @@
       <button class="btn-dark" style="width:100%; margin-top:16px; color:var(--red);" onclick="logout()">Выйти из аккаунта</button>
     </div>
 
-    <!-- Навигация -->
     <div class="navbar">
       <button class="nav-btn active" onclick="switchTab('upgrade', this)"><span>⚡</span>Апгрейд</button>
       <button class="nav-btn" onclick="switchTab('rocket', this)"><span>🚀</span>Ракета</button>
@@ -271,7 +238,6 @@
     </div>
   </div>
 
-  <!-- Модалка выбора -->
   <div id="pickerModal" class="modal" onclick="if(event.target===this)this.style.display='none'">
     <div class="modal-box">
       <h3 id="pickerTitle" style="margin-bottom:12px;">Выберите предмет</h3>
@@ -280,12 +246,10 @@
   </div>
 
   <script>
-    // ================= НАСТРОЙКИ БАЗЫ ДАННЫХ =================
     const SUPABASE_URL = 'https://zrlmdiuhdlpansixlpka.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpybG1kaXVoZGxwYW5zaXhscGthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NDIyNzksImV4cCI6MjExMzExODI3OX0.uldnm6cr_2JMKH9yi5MbLeJAUoIDr4Y9XlypxF2jjMc';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpybG1kaXVoZGxwYW5zaXhscGthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY2NzY1MjEsImV4cCI6MjA5MjI1MjUyMX0.lM68W8W623mK8U8kK272l8cO9_V0P9wP0e3_v7N8K5A';
+    let db = null;
 
-    // ================= КАТАЛОГ ПОДАРКОВ (ДОБАВЛЯЙ СВОИ СЮДА) =================
     const GIFTS_CATALOG = [
       { id: 'bear', name: 'Плюшевый мишка', price: 15, img: './assets/bear.png' },
       { id: 'heart', name: 'Сердце', price: 15, img: './assets/heart.png' },
@@ -296,7 +260,6 @@
     ];
 
     const FALLBACK_IMG = 'https://flaticon.com';
-
     let currentUser = null;
     let upgSource = null;
     let upgTarget = null;
@@ -309,38 +272,63 @@
       return GIFTS_CATALOG.find(g => g.id === id) || { id, name: id, price: 15, img: FALLBACK_IMG };
     }
 
-    // ================= АВТОРИЗАЦИЯ =================
-    async function handleAuth() {
-  try {
-    if (!window.supabase) return alert('Ошибка: не загрузилась библиотека Supabase (проверь 9-ю строчку)!');
-    const username = document.getElementById('authUser').value.trim().toLowerCase();
-    const password = document.getElementById('authPass').value.trim();
-    if (username.length < 3 || password.length < 3) return alert('Минимум 3 символа!');
+    document.getElementById('loginBtn').addEventListener('click', async function() {
+      const btn = this;
+      const errEl = document.getElementById('authErr');
+      errEl.textContent = 'Подключение...';
+      try {
+        if (!window.supabase) {
+          errEl.textContent = 'Библиотека не загружена! Проверь 9-ю строчку.';
+          return;
+        }
+        if (!db) db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    const { data: existing, error: fetchErr } = await db.from('users').select('*').eq('username', username).maybeSingle();
-    if (fetchErr) return alert('Ошибка базы: ' + fetchErr.message);
+        const username = document.getElementById('authUser').value.trim().toLowerCase();
+        const password = document.getElementById('authPass').value.trim();
+        if (username.length < 3 || password.length < 3) {
+          errEl.textContent = 'Минимум 3 символа для логина и пароля!';
+          return;
+        }
 
-    if (existing) {
-      if (existing.password !== password) return alert('Юзернейм занят или неверный пароль!');
-      currentUser = existing;
-    } else {
-      const { data, error } = await db.from('users').insert({
-        username, nickname: username, password, stars: 100, max_stars: 100, inventory: ['bear']
-      }).select().single();
-      if (error) return alert('Ошибка регистрации: ' + error.message);
-      currentUser = data;
-    }
+        btn.disabled = true;
+        const { data: existing, error: fetchErr } = await db.from('users').select('*').eq('username', username).maybeSingle();
+        if (fetchErr) {
+          btn.disabled = false;
+          errEl.textContent = 'Ошибка базы: ' + fetchErr.message;
+          return;
+        }
 
-    localStorage.setItem('tg_upg_user', currentUser.username);
-    startApp();
-  } catch (err) {
-    alert('Критическая ошибка: ' + err.message);
-  }    
+        if (existing) {
+          if (existing.password !== password) {
+            btn.disabled = false;
+            errEl.textContent = 'Юзернейм занят или неверный пароль!';
+            return;
+          }
+          currentUser = existing;
+        } else {
+          const { data, error } = await db.from('users').insert({
+            username, nickname: username, password, stars: 100, max_stars: 100, inventory: ['bear']
+          }).select().single();
+          if (error) {
+            btn.disabled = false;
+            errEl.textContent = 'Ошибка регистрации: ' + error.message;
+            return;
+          }
+          currentUser = data;
+        }
 
+        localStorage.setItem('tg_upg_user', currentUser.username);
+        startApp();
+      } catch (e) {
+        btn.disabled = false;
+        errEl.textContent = 'Сбой: ' + e.message;
+      }
+    });
 
     async function autoLogin() {
       const saved = localStorage.getItem('tg_upg_user');
-      if (!saved) return;
+      if (!saved || !window.supabase) return;
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
       const { data } = await db.from('users').select('*').eq('username', saved).maybeSingle();
       if (data) { currentUser = data; startApp(); }
     }
@@ -385,4 +373,5 @@
       document.getElementById('topStars').textContent = Math.floor(currentUser.stars);
       const av = currentUser.avatar || FALLBACK_IMG;
       document.getElementById('topAvatar').src = av;
-      document.getElementById('profAvatar').src
+      document.getElementById('profAvatar').src = av;
+    
