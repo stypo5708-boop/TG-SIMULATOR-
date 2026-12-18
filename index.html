@@ -311,45 +311,32 @@
 
     // ================= АВТОРИЗАЦИЯ =================
     async function handleAuth() {
-      const username = document.getElementById('authUser').value.trim().toLowerCase();
-      const password = document.getElementById('authPass').value.trim();
-      const errEl = document.getElementById('authErr');
-      errEl.textContent = '';
+  try {
+    if (!window.supabase) return alert('Ошибка: не загрузилась библиотека Supabase (проверь 9-ю строчку)!');
+    const username = document.getElementById('authUser').value.trim().toLowerCase();
+    const password = document.getElementById('authPass').value.trim();
+    if (username.length < 3 || password.length < 3) return alert('Минимум 3 символа!');
 
-      if (username.length < 3 || password.length < 3) {
-        errEl.textContent = 'Минимум 3 символа для юзернейма и пароля';
-        return;
-      }
+    const { data: existing, error: fetchErr } = await db.from('users').select('*').eq('username', username).maybeSingle();
+    if (fetchErr) return alert('Ошибка базы: ' + fetchErr.message);
 
-      const { data: existing, error: fetchErr } = await db.from('users').select('*').eq('username', username).maybeSingle();
-      if (fetchErr) {
-        errEl.textContent = 'Ошибка подключения к базе. Проверь ключи SUPABASE!';
-        return;
-      }
-
-      if (existing) {
-        if (existing.password !== password) {
-          errEl.textContent = 'Этот юзернейм уже занят или пароль неверный!';
-          return;
-        }
-        currentUser = existing;
-      } else {
-        const newUser = {
-          username,
-          nickname: username,
-          password,
-          stars: 100,
-          max_stars: 100,
-          inventory: ['bear']
-        };
-        const { data, error } = await db.from('users').insert(newUser).select().single();
-        if (error) { errEl.textContent = 'Ошибка создания: ' + error.message; return; }
-        currentUser = data;
-      }
-
-      localStorage.setItem('tg_upg_user', currentUser.username);
-      startApp();
+    if (existing) {
+      if (existing.password !== password) return alert('Юзернейм занят или неверный пароль!');
+      currentUser = existing;
+    } else {
+      const { data, error } = await db.from('users').insert({
+        username, nickname: username, password, stars: 100, max_stars: 100, inventory: ['bear']
+      }).select().single();
+      if (error) return alert('Ошибка регистрации: ' + error.message);
+      currentUser = data;
     }
+
+    localStorage.setItem('tg_upg_user', currentUser.username);
+    startApp();
+  } catch (err) {
+    alert('Критическая ошибка: ' + err.message);
+  }    
+
 
     async function autoLogin() {
       const saved = localStorage.getItem('tg_upg_user');
